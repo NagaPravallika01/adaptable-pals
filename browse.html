@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Browse Pets – Adoptable Pals Online</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐾</text></svg>"/>
+  <link rel="stylesheet" href="../css/styles.css"/>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar" id="navbar">
+  <a href="../index.html" class="navbar__logo">
+    <span class="navbar__logo-icon">🐾</span>
+    Adoptable Pals
+  </a>
+  <ul class="navbar__links" id="nav-links">
+    <li><a href="../index.html">Home</a></li>
+    <li><a href="browse.html" class="active">Browse Pets</a></li>
+    <li><a href="../index.html#how-it-works">How It Works</a></li>
+    <li><a href="../index.html#about">About</a></li>
+  </ul>
+  <div class="navbar__auth" id="nav-auth"></div>
+  <div class="hamburger" onclick="toggleMenu()"><span></span><span></span><span></span></div>
+</nav>
+
+<!-- BROWSE HEADER -->
+<div class="browse-header">
+  <div class="section-badge">🐾 All Pets</div>
+  <h1>Find Your Perfect Companion</h1>
+  <p style="color:var(--text-muted);margin-top:8px;">Hundreds of lovable animals are waiting for a home just like yours.</p>
+  <div class="browse-search-wrap">
+    <input type="text" class="browse-search" id="search-input" placeholder="Search by name, breed, or location…" oninput="applyFilters()"/>
+    <button class="browse-search-btn" onclick="applyFilters()">🔍</button>
+  </div>
+</div>
+
+<!-- BROWSE LAYOUT -->
+<div class="browse-layout">
+  <!-- FILTERS SIDEBAR -->
+  <aside class="filter-sidebar">
+    <h3>🎯 Filter Pets</h3>
+
+    <div class="filter-group">
+      <div class="filter-group-label">Species</div>
+      <label class="filter-option"><input type="radio" name="species" value="" checked onchange="applyFilters()"> All</label>
+      <label class="filter-option"><input type="radio" name="species" value="dog" onchange="applyFilters()"> 🐶 Dogs</label>
+      <label class="filter-option"><input type="radio" name="species" value="cat" onchange="applyFilters()"> 🐱 Cats</label>
+      <label class="filter-option"><input type="radio" name="species" value="other" onchange="applyFilters()"> 🐇 Other</label>
+    </div>
+
+    <div class="filter-group">
+      <div class="filter-group-label">Gender</div>
+      <label class="filter-option"><input type="radio" name="gender" value="" checked onchange="applyFilters()"> All</label>
+      <label class="filter-option"><input type="radio" name="gender" value="male" onchange="applyFilters()"> ♂️ Male</label>
+      <label class="filter-option"><input type="radio" name="gender" value="female" onchange="applyFilters()"> ♀️ Female</label>
+    </div>
+
+    <div class="filter-group">
+      <div class="filter-group-label">Size</div>
+      <label class="filter-option"><input type="radio" name="size" value="" checked onchange="applyFilters()"> All</label>
+      <label class="filter-option"><input type="radio" name="size" value="small" onchange="applyFilters()"> Small</label>
+      <label class="filter-option"><input type="radio" name="size" value="medium" onchange="applyFilters()"> Medium</label>
+      <label class="filter-option"><input type="radio" name="size" value="large" onchange="applyFilters()"> Large</label>
+    </div>
+
+    <button class="btn btn--outline btn--full btn--sm" onclick="clearFilters()" style="margin-top:8px;">Clear Filters</button>
+  </aside>
+
+  <!-- RESULTS -->
+  <div>
+    <div class="browse-results-header">
+      <div id="results-count" style="font-weight:600;color:var(--text-muted);font-size:0.9rem;">Loading…</div>
+      <select class="browse-sort" id="sort-select" onchange="applyFilters()">
+        <option value="newest">Newest First</option>
+        <option value="name">Name A–Z</option>
+        <option value="fee_asc">Fee: Low to High</option>
+        <option value="fee_desc">Fee: High to Low</option>
+      </select>
+    </div>
+    <div class="pets-grid" id="pets-grid">
+      <div style="grid-column:1/-1" class="spinner-wrap"><div class="spinner"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <div class="footer__bottom container" style="border-top:none;padding-top:30px;">
+    <span>© 2024 Adoptable Pals Online</span>
+    <span>Made with ❤️ for animals everywhere</span>
+  </div>
+</footer>
+
+<script src="../js/api.js"></script>
+<script>
+  window.addEventListener('scroll', () => {
+    document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 20);
+  });
+  function toggleMenu() {
+    document.getElementById('nav-links').classList.toggle('open');
+    document.getElementById('nav-auth').classList.toggle('open');
+  }
+
+  let allPets = [];
+
+  async function loadPets() {
+    try {
+      allPets = await apiRequest('/pets');
+      renderPets(allPets);
+    } catch(e) {
+      document.getElementById('pets-grid').innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-state__icon">⚠️</div><h3>Could not load pets</h3><p>Make sure the backend server is running on port 5000.</p></div>`;
+    }
+  }
+
+  function applyFilters() {
+    const search = document.getElementById('search-input').value.toLowerCase();
+    const species = document.querySelector('input[name="species"]:checked')?.value || '';
+    const gender = document.querySelector('input[name="gender"]:checked')?.value || '';
+    const size = document.querySelector('input[name="size"]:checked')?.value || '';
+    const sort = document.getElementById('sort-select').value;
+
+    let filtered = allPets.filter(p => {
+      const matchSearch = !search || p.name.toLowerCase().includes(search) || p.breed.toLowerCase().includes(search) || p.location.toLowerCase().includes(search);
+      const matchSpecies = !species || p.species === species;
+      const matchGender = !gender || p.gender === gender;
+      const matchSize = !size || p.size === size;
+      return matchSearch && matchSpecies && matchGender && matchSize;
+    });
+
+    if (sort === 'name') filtered.sort((a,b) => a.name.localeCompare(b.name));
+    else if (sort === 'fee_asc') filtered.sort((a,b) => a.adoption_fee - b.adoption_fee);
+    else if (sort === 'fee_desc') filtered.sort((a,b) => b.adoption_fee - a.adoption_fee);
+
+    renderPets(filtered);
+  }
+
+  function renderPets(pets) {
+    const grid = document.getElementById('pets-grid');
+    const count = document.getElementById('results-count');
+    count.textContent = `${pets.length} pet${pets.length !== 1 ? 's' : ''} found`;
+
+    if (!pets.length) {
+      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-state__icon">🔍</div><h3>No pets found</h3><p>Try adjusting your filters or search term.</p><button class="btn btn--primary" onclick="clearFilters()">Clear Filters</button></div>`;
+      return;
+    }
+
+    grid.innerHTML = pets.map(pet => `
+      <div class="pet-card fade-in" onclick="window.location.href='pet-detail.html?id=${pet.id}'">
+        <div class="pet-card__img-wrap">
+          <img src="${pet.image_url || 'https://images.unsplash.com/photo-1548199973-03cce0bbc87b?w=600&h=400&fit=crop'}" alt="${pet.name}" class="pet-card__img" loading="lazy" onerror="this.src='https://images.unsplash.com/photo-1548199973-03cce0bbc87b?w=600&h=400&fit=crop'"/>
+          <span class="pet-card__badge pet-card__badge--${pet.species}">${pet.species === 'other' ? '🐇 Other' : pet.species === 'cat' ? '🐱 Cat' : '🐶 Dog'}</span>
+          <div class="pet-card__fav">🤍</div>
+        </div>
+        <div class="pet-card__body">
+          <h3 class="pet-card__name">${pet.name}</h3>
+          <div class="pet-card__meta">
+            <span class="pet-card__meta-item">🦴 ${pet.breed}</span>
+            <span class="pet-card__meta-item">${pet.gender === 'male' ? '♂️' : '♀️'} ${pet.gender}</span>
+            <span class="pet-card__meta-item">🎂 ${pet.age}</span>
+          </div>
+          <div style="font-size:0.82rem;color:var(--text-muted);margin-bottom:12px;">📏 ${pet.size}</div>
+          <div class="pet-card__footer">
+            <span class="pet-card__location">📍 ${pet.location}</span>
+            <span class="pet-card__fee">$${pet.adoption_fee}</span>
+          </div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function clearFilters() {
+    document.getElementById('search-input').value = '';
+    document.querySelectorAll('input[name="species"]')[0].checked = true;
+    document.querySelectorAll('input[name="gender"]')[0].checked = true;
+    document.querySelectorAll('input[name="size"]')[0].checked = true;
+    applyFilters();
+  }
+
+  updateNav();
+  loadPets();
+</script>
+</body>
+</html>
